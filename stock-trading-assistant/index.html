@@ -34,7 +34,32 @@ async function load(s){
  return evaluate(candles,q)
 }
 async function analyze(){let s=$('sym').value==='CUSTOM'?$('customSym').value.trim().toUpperCase():$('sym').value.trim().toUpperCase();$('updated').textContent='Загрузка…';try{analysis=await load(s);render(s);loadNews(s);$('updated').textContent='Обновлено '+new Date().toLocaleString('ru-RU')}catch(e){$('updated').textContent=e.message;alert(e.message)}}
-function render(s){let a=analysis;$('price').textContent='$'+fmt(a.entry);$('change').textContent=(a.change>=0?'+':'')+a.change.toFixed(2)+'%';$('change').className=a.change>=0?'g':'r';$('tickername').textContent=s+' · US listing';$('trend').textContent=a.e20>a.e50?'UP':'DOWN';$('trend').className='big '+(a.e20>a.e50?'g':'r');$('emas').textContent='EMA20 $'+fmt(a.e20)+' · EMA50 $'+fmt(a.e50);$('rsi').textContent=a.rv.toFixed(1);$('rsitxt').textContent=a.rv>=70?'Перекупленность':a.rv<=30?'Перепроданность':'Нейтральный диапазон';$('score').textContent=(a.score>0?'+':'')+a.score+' / 4';$('decision').textContent=a.side;$('decision').className='decision '+(a.side==='LONG'?'g':a.side==='SHORT'?'r':'y');$('badge').textContent=a.side;$('badge').className='pill '+(a.side==='LONG'?'long':a.side==='SHORT'?'short':'wait');$('entry').textContent='$('why').textContent=a.why.join(' · ')+(a.side==='WAIT'?' · Нет достаточного согласования условий.':' · Проверьте вручную перед сделкой.');drawChart(candles.c)}
+function render(s){
+ let a=analysis;
+ $('price').textContent='$'+fmt(a.entry);
+ $('change').textContent=(a.change>=0?'+':'')+a.change.toFixed(2)+'%';
+ $('change').className=a.change>=0?'g':'r';
+ $('tickername').textContent=s+' · US listing';
+ $('trend').textContent=a.e20>a.e50?'UP':'DOWN';
+ $('trend').className='big '+(a.e20>a.e50?'g':'r');
+ $('emas').textContent='EMA20 $'+fmt(a.e20)+' · EMA50 $'+fmt(a.e50);
+ $('rsi').textContent=a.rv.toFixed(1);
+ $('rsitxt').textContent=a.rv>=70?'Перекупленность':a.rv<=30?'Перепроданность':'Нейтральный диапазон';
+ $('score').textContent=(a.score>0?'+':'')+a.score+' / 4';
+ $('decision').textContent=a.side;
+ $('decision').className='decision '+(a.side==='LONG'?'g':a.side==='SHORT'?'r':'y');
+ $('badge').textContent=a.side;
+ $('badge').className='pill '+(a.side==='LONG'?'long':a.side==='SHORT'?'short':'wait');
+ $('entryFrom').textContent=a.side==='WAIT'?'Ждать сигнала':'$'+fmt(a.entryLow);
+ $('entryTo').textContent=a.side==='WAIT'?'Ждать сигнала':'$'+fmt(a.entryHigh);
+ $('stop').textContent=a.stop?'$'+fmt(a.stop):'—';
+ $('tp1').textContent=a.tp1?'$'+fmt(a.tp1):'—';
+ $('tp').textContent=a.tp?'$'+fmt(a.tp):'—';
+ $('atr').textContent='$'+fmt(a.av);
+ $('exitRule').textContent=a.side==='LONG'?'Вход после подтверждения в зоне; частично закрыть на TP1, остаток на TP2 или выйти по SL.':a.side==='SHORT'?'Шорт только при доступности займа акций; частично закрыть на TP1, остаток на TP2 или выйти по SL.':'Нет сделки: дождаться согласования тренда и импульса.';
+ $('why').textContent=a.why.join(' · ')+(a.side==='WAIT'?' · Нет достаточного согласования условий.':' · Проверьте вручную перед сделкой.');
+ drawChart(candles.c)
+}
 function drawChart(a){let c=$('chart'),x=c.getContext('2d'),w=c.width,h=c.height,arr=a.slice(-100),lo=Math.min(...arr),hi=Math.max(...arr);x.clearRect(0,0,w,h);x.strokeStyle='#293956';for(let i=0;i<5;i++){let y=12+i*(h-24)/4;x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke()}x.beginPath();arr.forEach((v,i)=>{let px=5+i*(w-10)/(arr.length-1),py=h-12-(v-lo)/(hi-lo||1)*(h-24);i?x.lineTo(px,py):x.moveTo(px,py)});x.strokeStyle='#35d49a';x.lineWidth=2;x.stroke()}
 async function loadNews(s){$('news').textContent='Загружаю…';try{let to=new Date().toISOString().slice(0,10),from=new Date(Date.now()-7*864e5).toISOString().slice(0,10),d=await api('company-news?symbol='+encodeURIComponent(s)+'&from='+from+'&to='+to);$('news').innerHTML=d.slice(0,8).map(n=>'<div class="news"><a target="_blank" rel="noopener" href="'+safe(n.url)+'">'+esc(n.headline||'Новость')+'</a><div class="sub">'+esc(n.source||'Источник')+' · '+new Date(n.datetime*1000).toLocaleString('ru-RU')+'</div></div>').join('')||'Новостей за 7 дней не найдено.'}catch(e){$('news').textContent='Новости недоступны: '+e.message}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function safe(u){try{let z=new URL(u);return z.protocol==='https:'?z.href:'#'}catch{return '#'}}
